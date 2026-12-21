@@ -1,0 +1,19 @@
+[holbuild]
+minimum_version = "0.14.86"
+
+[project]
+name = "riscv-hol"
+version = "0.1.0"
+
+[build]
+members = [".", "isa", "isa/fp", "tests"]
+roots = ["riscvHolScript.sml"]
+
+[dependencies.hol]
+git = "https://github.com/HOL-Theorem-Prover/HOL.git"
+rev = "1a094da24b0a9b36530fa7682d672deeddb99f53"
+
+[dependencies.holexamples]
+from = "hol"
+path = "."
+manifest = "holexamples.manifest.toml"
