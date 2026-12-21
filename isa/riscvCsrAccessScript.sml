@@ -8,7 +8,7 @@ val csr_logged_pre_def = riscvCvLib.cv_auto_trans_pre "csr_logged_pre"
 Theorem csr_logged_pre_allowed[cv_pre]:
   is_CSR_defined csr ∧ csrRW csr ≠ 3w ⇒ csr_logged_pre (csr,v) s
 Proof
-  simp[csr_logged_pre_def,csr_map_pre_defined,csr_write_pre_allowed]
+  simp[csr_logged_pre_def]
 QED
 
 val csr_access_pre_def =
