@@ -1,0 +1,5 @@
+[build]
+checkpoint_limit_gb = 4
+
+[gc]
+cache_gb = 1000000

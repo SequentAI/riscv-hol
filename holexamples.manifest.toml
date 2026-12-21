@@ -1,0 +1,15 @@
+[project]
+name = "holexamples"
+version = "0.1.0"
+
+[build]
+members = [
+  "examples/l3-machine-code/common/Import.sig",
+  "examples/l3-machine-code/common/Import.sml",
+  "examples/l3-machine-code/common/utilsLib.sig",
+  "examples/l3-machine-code/common/utilsLib.sml",
+  "examples/l3-machine-code/common/utilsLibSupportScript.sml",
+  "examples/l3-machine-code/riscv/model/riscvScript.sml",
+  "examples/l3-machine-code/riscv/step/riscv_nextScript.sml",
+  "examples/l3-machine-code/riscv/step/riscv_stepScript.sml",
+]
