@@ -20,4 +20,4 @@ Proof
   Cases_on `Fetch () s` >> simp[Fetch_next_pre]
 QED
 
-val next_precondition_def = riscvCvLib.cv_auto_trans_pre "next_guard" next_executable;
+val _ = riscvCvLib.cv_auto_trans next_executable;

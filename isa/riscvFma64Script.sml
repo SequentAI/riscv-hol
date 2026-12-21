@@ -57,7 +57,7 @@ Proof
   simp[f64_decode_sign] >> EVAL_TAC
 QED
 
-Theorem canon_f64_inf[local,simp]:
+Theorem canon_f64_inf:
   canonD (float_to_fp64 (float_plus_infinity (:52#11))) = 0x7ff0000000000000w ∧
   canonD (float_to_fp64 (float_minus_infinity (:52#11))) = 0xfff0000000000000w
 Proof

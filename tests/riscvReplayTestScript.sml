@@ -87,14 +87,6 @@ Proof
   simp[from_to_def] >> metis_tac[]
 QED
 
-Theorem admitted_step[local]:
-  step_inst s = SOME i ⇒ (∀t. run_pre i t) ⇒ next_guard s
-Proof
-  Cases_on `checkInterrupts () s` >>
-  Cases_on `Fetch () s` >>
-  simp[step_inst_def, next_guard_cases, Fetch_next_pre]
-QED
-
 fun unmarshal enc =
   (MATCH_MP (MATCH_MP decoded_value
       (cv_typeLib.from_to_thm_for (type_of (rand (lhs (concl enc)))))) enc)
@@ -149,7 +141,6 @@ fun eval_cv head =
   in fn input => convert (mk_comb (head,input)) end;
 
 val eval_next = eval_cv “cv_Next”;
-val eval_decode = eval_cv “cv_step_inst”;
 
 fun compute_with_state head evaluator state =
   TRANS (AP_TERM head state) (evaluator (rhs (concl state)));
@@ -157,14 +148,7 @@ fun compute_with_state head evaluator state =
 fun advance state =
   let
     val unpacked = rand (lhs (concl state))
-    val decoded = unmarshal (TRANS (Q.INST [`s` |-> ‘^unpacked’] cv_step_inst_thm)
-      (compute_with_state “cv_step_inst” eval_decode state))
-    val instruction = optionSyntax.dest_some (rhs (concl decoded))
-    val pre = prove
-      (subst [“i:instruction” |-> instruction] “∀t. run_pre i t”,
-       simp[run_pre_cases])
-    val admitted = MATCH_MP (MATCH_MP admitted_step decoded) pre
-    val equation = MATCH_MP cv_Next_thm admitted
+    val equation = Q.INST [`s` |-> ‘^unpacked’] cv_Next_thm
   in
     TRANS equation (compute_with_state “cv_Next” eval_next state)
   end;
@@ -250,9 +234,17 @@ val _ = verify "replay_two_rdinstret" (repeat 2 advance (seed
      (0x1004w,0x73w); (0x1005w,0x23w); (0x1006w,0x20w); (0x1007w,0xc0w)]”))
   “((0x1008w,0w,0w,0w,0w,0xf3w,0w,0w,1w) : word64 # word64 # word5 # 63 word # word64 # word8 # word64 # word64 # word64)”;
 
-val _ = verify "replay_unboxed_single_transfers" (repeat 2 advance (seed
-  “initial_state 0x1000w 0x2000w 0x1080w 0x0123456787654321w 0w 0w 0w
+val _ = verify "replay_unboxed_single" (repeat 3 advance (seed
+  “initial_state 0x1000w 0x2000w 0x1080w 0x0123456787654321w 0xffffffff3f800000w 0w 0w
     [(0x1000w,0x27w); (0x1001w,0x20w); (0x1002w,0xa5w); (0x1003w,0x00w);
-     (0x1004w,0xd3w); (0x1005w,0x02w); (0x1006w,0x05w); (0x1007w,0xe0w)]”))
-  “((0x1008w,0w,0w,0w,0w,0x27w,0x0000000087654321w,0xffffffff87654321w,0w) :
+     (0x1004w,0xd3w); (0x1005w,0x02w); (0x1006w,0x05w); (0x1007w,0xe0w);
+     (0x1008w,0xd3w); (0x1009w,0x07w); (0x100aw,0xb5w); (0x100bw,0x00w)]”))
+  “((0x100cw,0xffffffff7fc00000w,0w,0w,0w,0x27w,0x0000000087654321w,0xffffffff87654321w,0w) :
+      word64 # word64 # word5 # 63 word # word64 # word8 # word64 # word64 # word64)”;
+
+val _ = verify "replay_fadd_d_midpoint_rmm" (advance (seed
+  “initial_state 0x1000w 0x2000w 0x1080w 0x3ff0000000000000w
+    0x3ca0000000000000w 0w 0w
+    [(0x1000w,0xd3w); (0x1001w,0x47w); (0x1002w,0xb5w); (0x1003w,0x02w)]”))
+  “((0x1004w,0x3ff0000000000001w,1w,0w,0w,0xd3w,0w,0w,0w) :
       word64 # word64 # word5 # 63 word # word64 # word8 # word64 # word64 # word64)”;

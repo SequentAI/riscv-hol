@@ -9,28 +9,8 @@ Proof
   Cases >> simp[pairTheory.PAIR_MAP]
 QED
 
-fun canonical_let_conv canon representation tm =
-  let
-    val (pattern, operands, body) = pairSyntax.dest_plet tm
-    val (flags, result) = pairSyntax.dest_pair pattern
-    val replacement = variant (free_vars body) result
-    val canonical = mk_comb (canon, result)
-    val _ = find_term (aconv canonical) body
-    val new_body = subst [canonical |-> replacement] body
-    val _ = if free_in result new_body then
-              raise mk_HOL_ERR "riscvFpInst" "canonical_let_conv"
-                "raw floating-point result remains in the continuation"
-            else ()
-    val continuation = list_mk_abs ([flags, replacement], new_body)
-    val map_result = ISPECL [operands, canon, continuation] canonical_pair_elim
-      |> CONV_RULE (LHS_CONV (DEPTH_CONV BETA_CONV))
-      |> RIGHT_CONV_RULE (RAND_CONV (REWR_CONV (GSYM representation)))
-  in
-    TRANS (REWR_CONV LET_THM tm) map_result
-  end;
-
 val fmadd_equation = riscvCvLib.normalize dfn'FMADD_D_def
-  |> RIGHT_CONV_RULE (DEPTH_CONV (canonical_let_conv “canonD” fma64_canon_def));
+  |> RIGHT_CONV_RULE (DEPTH_CONV (riscvCvLib.canonical_let_conv canonical_pair_elim “canonD” fma64_canon_def));
 val _ =
   if can (find_term (fn tm => is_const tm andalso same_const “fma64_canon” tm)) (rhs (concl fmadd_equation))
     then ()
@@ -52,7 +32,7 @@ QED
 val _ = riscvCvLib.cv_auto_trans fmadd_equation;
 
 val fcvt_equation = riscvCvLib.normalize dfn'FCVT_S_D_def
-  |> RIGHT_CONV_RULE (DEPTH_CONV (canonical_let_conv “canonS” fcvtsd_canon_def));
+  |> RIGHT_CONV_RULE (DEPTH_CONV (riscvCvLib.canonical_let_conv canonical_pair_elim “canonS” fcvtsd_canon_def));
 val _ =
   if can (find_term (fn tm => is_const tm andalso same_const “fcvtsd_canon” tm))
          (rhs (concl fcvt_equation))

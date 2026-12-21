@@ -83,4 +83,24 @@ fun cv_auto_trans th = with_upstream_defs (fn () => cv_transLib.cv_auto_trans th
 fun cv_auto_trans_pre name th =
   with_upstream_defs (fn () => cv_transLib.cv_auto_trans_pre name th)
 
+fun canonical_let_conv canonical_pair_elim canon representation tm =
+  let
+    val (pattern, operands, body) = pairSyntax.dest_plet tm
+    val (flags, result) = pairSyntax.dest_pair pattern
+    val replacement = variant (free_vars body) result
+    val canonical = mk_comb (canon, result)
+    val _ = find_term (aconv canonical) body
+    val new_body = subst [canonical |-> replacement] body
+    val _ = if free_in result new_body then
+              raise mk_HOL_ERR "riscvCvLib" "canonical_let_conv"
+                "raw floating-point result remains in the continuation"
+            else ()
+    val continuation = list_mk_abs ([flags, replacement], new_body)
+    val map_result = ISPECL [operands, canon, continuation] canonical_pair_elim
+      |> CONV_RULE (LHS_CONV (DEPTH_CONV BETA_CONV))
+      |> RIGHT_CONV_RULE (RAND_CONV (REWR_CONV (GSYM representation)))
+  in
+    TRANS (REWR_CONV boolTheory.LET_THM tm) map_result
+  end;
+
 end
