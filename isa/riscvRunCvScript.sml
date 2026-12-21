@@ -1,5 +1,5 @@
 Theory riscvRunCv
-Ancestors riscvFpInst riscvFcvt riscv riscv_next machine_ieee binary_ieee binary32 binary64
+Ancestors riscvFpBits riscvFpInst riscvFcvt riscv riscv_next machine_ieee binary_ieee binary32 binary64
 Libs riscvCvLib cv_transLib cv_typeLib wordsLib
 
 val _ = computeLib.add_convs [(“fcp$dimindex”, 1, wordsLib.SIZES_CONV)];
@@ -62,8 +62,7 @@ val _ = List.app guard_leaf
    “FP32_FromIntR”, “FP64_FromIntR”, “FP32_FromU64R”, “FP64_FromS64R”,
    “FP32_ToIntR”, “FP64_ToIntR”, “fp32_sqrt_with_flags”, “fp64_sqrt_with_flags”,
    “fp32_to_fp64”, “fp32_to_int”, “fp64_to_int”, “fp32_isIntegral”,
-   “fp64_isIntegral”, “int_to_fp32”, “int_to_fp64”,
-   “fp32_compare”, “fp64_compare”, “fp32_lessThan”, “fp64_lessThan”];
+   “fp64_isIntegral”, “int_to_fp32”, “int_to_fp64”];
 
 Theorem guarded_reservation[cv_inline,local]:
   IS_SOME x ∧ THE x = a ⇔ x = SOME a
