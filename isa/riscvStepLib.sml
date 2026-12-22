@@ -10,6 +10,8 @@ val rules =
 
 fun run_lhs tm = lhs (snd (dest_imp tm));
 
+val instruction_patterns = map (rand o rator o run_lhs o concl) rules;
+
 val net = foldl (fn (th, n) =>
   Net.insert (run_lhs (concl th), PART_MATCH run_lhs th) n) Net.empty rules;
 

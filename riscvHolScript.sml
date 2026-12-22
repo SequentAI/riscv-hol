@@ -1,2 +1,2 @@
 Theory riscvHol
-Ancestors riscvNextCv riscvReplayTest riscvUserStepTest
+Ancestors riscvNextCv riscvReplayTest riscvUserStepTest riscvConformanceCoverage

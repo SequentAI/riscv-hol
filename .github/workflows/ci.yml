@@ -25,15 +25,37 @@ jobs:
         with:
           holbuild-ref: v0.15.92
 
+      - name: Regenerate Sail conformance cases
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends binutils-riscv64-linux-gnu
+          sail_dir=$(mktemp -d)
+          archive="$sail_dir/sail-riscv-Linux-x86_64.tar.gz"
+          curl -fsSL -o "$archive" https://github.com/riscv/sail-riscv/releases/download/0.17.1/sail-riscv-Linux-x86_64.tar.gz
+          echo "840cc6e51834ad9ef2906bb96f948aee6d5e18ddbe6d40fc30310c58b9d8893d  $archive" | sha256sum --check
+          tar -xzf "$archive" -C "$sail_dir"
+          mkdir "$sail_dir/generated"
+          python3 tools/riscv_conformance.py \
+            --sail "$sail_dir/sail-riscv-Linux-x86_64/bin/sail_riscv_sim" \
+            --output "$sail_dir/generated"
+          for shard in "$sail_dir"/generated/*Script.sml; do
+            diff -q "tests/${shard##*/}" "$shard"
+          done
+
       - name: Build HOL4
         run: holbuild buildhol
 
-      - name: Build and check project theories
+      - name: Build project theories
         run: |
-          options=(-j2 --max-heap 4096)
-          measure=(python3 .github/scripts/measure_hol_memory.py)
-          "${measure[@]}" holbuild "${options[@]}" build riscvHolTheory
+          python3 .github/scripts/measure_hol_memory.py holbuild -j2 --max-heap 4096 build riscvHolTheory
 
-          scripts=(riscvHolScript.sml isa/*Script.sml isa/fp/*Script.sml tests/*Script.sml)
+      - name: Measure full-step Next throughput
+        run: |
+          holbuild -j2 --max-heap 4096 build riscvThroughputTheory
+          grep "^Next throughput " .holbuild/logs/current/riscv-hol/riscvThroughputTheory/build.log
+
+      - name: Audit project theories
+        run: |
+          scripts=(riscvHolScript.sml isa/*Script.sml isa/fp/*Script.sml tests/*Script.sml tools/*Script.sml)
           scripts=("${scripts[@]##*/}")
-          "${measure[@]}" holbuild "${options[@]}" check "${scripts[@]/Script.sml/Theory}"
+          python3 .github/scripts/measure_hol_memory.py holbuild -j2 --max-heap 4096 check "${scripts[@]/Script.sml/Theory}"
