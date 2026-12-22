@@ -55,3 +55,12 @@ val _ = List.app
   (riscvCvLib.cv_auto_trans o REWRITE_RULE [boolTheory.literal_case_THM] o SPEC_ALL)
   [legalize_sstatus_def, legalize_misa_def, legalize_scause_def,
    legalize_satp_def, legalize_xtvec_def, legalize_pmpcfg_def];
+
+Theorem csr_case_agreement:
+  ∀c p q a b x y.
+  (p ⇒ a = b) ⇒ (q ⇒ x = y) ⇒
+  (if c then p else q) ⇒
+  (if c then a else x) = (if c then b else y)
+Proof
+  rpt gen_tac >> Cases_on `c` >> simp[]
+QED

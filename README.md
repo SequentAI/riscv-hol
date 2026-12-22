@@ -5,17 +5,11 @@ instruction-set model in HOL4's L3 RISC-V theories. It translates the
 upstream fetch, decode and execution functions and encodes the model's
 word-indexed state maps as sparse trees.
 
-The translations for `Run` and `Next` carry preconditions
-(`run_pre` and `next_guard`). They require that execution avoid
-the floating-point operations whose executable refinements are still
-missing. Double-precision fused multiply-add (`FMADD.D`) and
-double-to-single conversion (`FCVT.S.D`) have executable refinements,
-including RMM rounding and canonical NaNs.
-
-Use `riscvNextCvTheory.cv_Next_thm` with a proof of the guard to evaluate
-a step of the original `Next`. The replay theorems in
-`tests/riscvReplayTestScript.sml` show how to discharge the guard for
-concrete instructions and check the resulting architectural state.
+Use `riscvNextCvTheory.cv_Next_thm` to evaluate a step of the original
+`Next` without an execution guard. The replay theorems in
+`tests/riscvReplayTestScript.sml` show how to evaluate concrete programs
+and check the resulting architectural state. The floating-point evaluator
+preserves RISC-V rounding and NaN-box semantics.
 
 For symbolic execution, `riscvStepLib.run_conv` rewrites `Run i s` using
 the saved rule for the decoded instruction `i`. Its operands can be symbolic.
