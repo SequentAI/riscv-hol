@@ -6,7 +6,7 @@ name = "riscv-hol"
 version = "0.1.0"
 
 [build]
-members = [".", "isa", "isa/fp", "tests"]
+members = [".", "isa", "isa/fp", "tests", "tools"]
 roots = ["riscvHolScript.sml"]
 
 [dependencies.hol]

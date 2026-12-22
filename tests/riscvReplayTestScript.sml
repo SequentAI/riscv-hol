@@ -1,28 +1,6 @@
 Theory riscvReplayTest
-Ancestors riscvNextCv riscvRunCv riscvDecodeCv riscvFpInst riscvCsrCommon riscvFetchCv sptree cv_std riscvStateCv riscv riscv_next cv_type cv
-Libs riscvCvLib cv_transLib cv_computeLib wordsLib
-
-(* Use one explicitly initialized hart. The other hart records are concrete
-   so no field admits an ARB through the encoding. *)
-fun zero_value ty =
-  if wordsSyntax.is_word_type ty then
-    wordsSyntax.mk_word (Arbnum.zero, fcpSyntax.dest_numeric_type (wordsSyntax.dest_word_type ty))
-  else if ty = bool then F
-  else if ty = numSyntax.num then numSyntax.zero_tm
-  else if ty = “:riscv$exception” then “NoException”
-  else if ty = “:rawInstType” then “Half 0w”
-  else if optionSyntax.is_option ty then optionSyntax.mk_none (optionSyntax.dest_option ty)
-  else if listSyntax.is_list_type ty then listSyntax.mk_nil (listSyntax.dest_list_type ty)
-  else if can dom_rng ty then
-    let val (domain, range) = dom_rng ty
-    in combinSyntax.mk_K_1 (zero_value range, domain) end
-  else
-    list_mk_comb (hd (TypeBase.constructors_of ty),
-      map (fn (_, {accessor, ...}) => zero_value (snd (dom_rng (type_of accessor))))
-        (TypeBase.fields_of ty));
-
-val zero_state_def = new_definition ("zero_state_def",
-  mk_eq (mk_var ("zero_state", “:riscv_state”), zero_value “:riscv_state”));
+Ancestors riscvReplayBase riscvNextCv riscvRunCv riscvDecodeCv riscvFpInst riscvCsrCommon riscvFetchCv sptree cv_std riscvStateCv riscv riscv_next cv_type cv
+Libs riscvReplayLib riscvCvLib cv_transLib cv_computeLib wordsLib
 
 Definition initial_state_def:
   initial_state pc addr ra a b c mode program =
@@ -38,77 +16,8 @@ Definition initial_state_def:
     s with MEM8 := FOLDL (λmem (k,v). (k =+ v) mem) (K 0w) program
 End
 
-Definition fill_cv_def[nocompute]:
-  fill_cv 0 v = cv$Num 0 ∧
-  fill_cv (SUC n) v =
-    if v = cv$Num 0 then cv$Num 0 else cv_insert (cv$Num n) v (fill_cv n v)
-End
+open riscvReplayLib
 
-Theorem fill_zero[simp,local]:
-  ∀n. fill_cv n (cv$Num 0) = cv$Num 0
-Proof
-  Cases >> simp[fill_cv_def]
-QED
-
-Theorem encode_constant_tree[local]:
-  ∀n. from_sptree_sptree_spt f (build_spt f n (K x:'w word -> 'a)) =
-      fill_cv n (f x)
-Proof
-  Induct >> simp[build_spt_def, fill_cv_def, from_sptree_sptree_spt_def] >>
-  Cases_on `f x = cv$Num 0` >>
-  gvs[GSYM cv_insert_thm, from_sptree_sptree_spt_def] >> metis_tac[cv_insert_thm]
-QED
-
-Definition cv_fill_def[nocompute]:
-  cv_fill n v = fill_cv (cv$c2n n) v
-End
-
-Theorem cv_fill_eq[local]:
-  cv_fill n v =
-    cv_if (cv_ispair n) (cv$Num 0)
-      (cv_if (cv_eq v (cv$Num 0)) (cv$Num 0)
-        (cv_if (cv_eq n (cv$Num 0)) (cv$Num 0)
-          (cv_insert (cv_sub n (cv$Num 1)) v (cv_fill (cv_sub n (cv$Num 1)) v))))
-Proof
-  Cases_on `n` >> simp[cv_fill_def,cv_ispair_def,cv_if_def,cv_eq_def,fill_cv_def] >>
-  Cases_on `m` >> simp[fill_cv_def,cv_sub_def,cv_if_def,cv_eq_def] >>
-  Cases_on `v = cv$Num 0` >> simp[cvTheory.c2b_def]
-QED
-
-Theorem encode_constant_map[local]:
-  from_fun f (K x:'w word -> 'a) = cv_fill (cv$Num (dimword (:'w))) (f x)
-Proof
-  simp[from_fun_def, encode_constant_tree, cv_fill_def]
-QED
-
-Theorem decoded_value[local]:
-  from_to f t ⇒ f x = v ⇒ x = t v
-Proof
-  simp[from_to_def] >> metis_tac[]
-QED
-
-fun unmarshal enc =
-  (MATCH_MP (MATCH_MP decoded_value
-      (cv_typeLib.from_to_thm_for (type_of (rand (lhs (concl enc)))))) enc)
-  |> CONV_RULE (RAND_CONV EVAL);
-
-val _ = computeLib.add_convs [(“fcp$dimindex”, 1, wordsLib.SIZES_CONV)];
-
-fun project_encoding ty def =
-  let
-    val state = mk_var ("s", ty)
-    val fields = map (fn (_, {accessor, ...}) => mk_comb (accessor, state))
-      (TypeBase.fields_of ty)
-    val packed = list_mk_comb (hd (TypeBase.constructors_of ty), fields)
-    val eta = prove (mk_eq (packed, state), Cases_on `s` >> simp[])
-  in
-    CONV_RULE (LHS_CONV (RAND_CONV (K eta))) (SPECL fields def)
-  end;
-
-val state_encoding = project_encoding “:riscv_state” from_riscv_riscv_riscv_state_def;
-val mcsr_encoding = project_encoding “:MachineCSR” from_riscv_riscv_MachineCSR_def;
-val scsr_encoding = project_encoding “:SupervisorCSR” from_riscv_riscv_SupervisorCSR_def;
-val ucsr_encoding = project_encoding “:UserCSR” from_riscv_riscv_UserCSR_def;
 
 val marshalling = REWRITE_CONV [state_encoding]
   THENC SIMP_CONV (srw_ss()) [
@@ -116,16 +25,8 @@ val marshalling = REWRITE_CONV [state_encoding]
     write'MCSR_def, write'SCSR_def,
     write'UCSR_def, write'fpr_def, write'GPR_def, write'gpr_def, write'PC_def,
     updateTheory.APPLY_UPDATE_THM, listTheory.FOLDL,
-    rec'misa_def, rec'mstatus_def, rec'FPCSR_def]
-  THENC REWRITE_CONV [sparse_zero_memory, update_fun, encode_constant_map,
-                      ucsr_encoding, scsr_encoding, mcsr_encoding, wordsTheory.dimword_def]
-  THENC REWRITE_CONV [cvTheory.b2c_def]
-  THENC computeLib.RESTR_EVAL_CONV [“cv_fill”, “cv_write”]
-  THENC SIMP_CONV (srw_ss()) [cvTheory.b2c_def]
-  THENC (fn term => cv_compute (cv_fill_eq :: cv_eqs_for “cv_write v1 v2 v3” @
-    cv_eqs_for “cv_insert v1 v2 v3”) term);
-
-fun new_seed term = marshalling (mk_comb (“from_riscv_riscv_riscv_state”, term));
+    rec'misa_def, rec'mstatus_def, rec'FPCSR_def];
+fun new_seed term = encode marshalling term;
 
 (* Compiled Rust instruction sequence: fmadd.d, c.fsd, c.jr. *)
 Definition sample_program_def:
@@ -134,24 +35,6 @@ Definition sample_program_def:
      (0x1004w,0x1cw); (0x1005w,0xa1w); (0x1006w,0x82w); (0x1007w,0x80w)] :
     (word64 # word8) list
 End
-
-fun eval_cv head =
-  let val x = mk_var ("cv_input", “:cv”)
-      val convert = cv_compute (cv_eqs_for (mk_comb (head,x)))
-  in fn input => convert (mk_comb (head,input)) end;
-
-val eval_next = eval_cv “cv_Next”;
-
-fun compute_with_state head evaluator state =
-  TRANS (AP_TERM head state) (evaluator (rhs (concl state)));
-
-fun advance state =
-  let
-    val unpacked = rand (lhs (concl state))
-    val equation = Q.INST [`s` |-> ‘^unpacked’] cv_Next_thm
-  in
-    TRANS equation (compute_with_state “cv_Next” eval_next state)
-  end;
 
 Definition observed_def:
   observed s =
