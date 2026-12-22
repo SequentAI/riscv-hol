@@ -33,12 +33,16 @@ step rules, and the replay, step, conformance, and reverse coverage checks.
 ```bash
 holbuild buildhol
 holbuild -j2 --max-heap 4096 build riscvHolTheory
+holbuild -j2 --max-heap 4096 build riscvThroughputTheory
 
 scripts=(riscvHolScript.sml isa/*Script.sml isa/fp/*Script.sml tests/*Script.sml tools/*Script.sml)
 scripts=("${scripts[@]##*/}")
 holbuild -j2 --max-heap 4096 check "${scripts[@]/Script.sml/Theory}"
 ```
 
+The throughput theory checks integer, memory, and floating-point loops
+after 128 full `Next` steps, timing three runs per workload. CI records
+these rates in steps per second after the cold project build.
 
 ## Differential conformance
 
@@ -50,8 +54,10 @@ retirement counts. Follow-up store-conditionals observe LR/SC reservation
 state. The odd-PC case starts at a misaligned ELF entry and observes the
 trap destination by tracing the following fetch.
 The reverse check matches the kernel-proved `step_inst` results against
-the symbolic step index, including the internal fetch faults and privileged
-instruction shapes.
+all 163 indexed shapes, including internal fetch faults and privileged
+instructions. It also checks the fetched halfwords for each of the 37
+[RV64GC compressed forms](https://docs.riscv.org/reference/isa/unpriv/c-st-ext.html)
+and checks the decoded CSR addresses for each of the three Zicntr reads.
 
 The cases use a single Bare-mode hart, PMP with separate code and data
 regions, alignment exceptions for scalar loads and stores, and exact-address

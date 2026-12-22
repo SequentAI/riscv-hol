@@ -2,6 +2,8 @@ signature riscvStepLib =
 sig
   include Abbrev
 
+  val instruction_patterns : term list
+
   (* Rewrite Run i s for a constructor-shaped instruction i.
      The returned equation assumes riscvUser$user_bare s. *)
   val run_conv : conv

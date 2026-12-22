@@ -87,6 +87,7 @@ def _assembly(case: Case) -> str:
         f"li x5,{(case.fs << 13) | (1 << 21):#x}", "csrw mstatus,x5",
         "la x5,target", "csrw sepc,x5",
         f"la x5,{'test' if case.mode == 'U' else 'target'}", "csrw mepc,x5",
+        "li x5,256", "csrw mcycle,x5", "li x5,512", "csrw minstret,x5",
         "rdcycle x30", "rdinstret x31", "rdtime x29",
         "mret" if case.mode == "U" else "j test",
     ]

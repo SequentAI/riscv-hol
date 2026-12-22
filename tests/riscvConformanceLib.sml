@@ -15,23 +15,28 @@ val seed_template = normalized_seed
 
 val marshalling = PART_MATCH lhs seed_template
   THENC SIMP_CONV (srw_ss()) [privLevel_def, listTheory.EL, listTheory.HD, listTheory.FOLDL];
-fun new_seed term = encode marshalling term;
+fun seed term = encode marshalling term;
 
-val eval_decode = eval_cv “cv_step_inst”;
+val eval_decode = eval_cv “cv_conformance_decoded”;
 val eval_project = cv_compute (cv_eqs_for “cv_conformance_observed a s”);
 
-fun check_case (name, (initial, (addresses, expected))) =
+fun observe addresses step =
   let
-    val encoding = new_seed initial
-    val decoded = TRANS (INST [“s:riscv_state” |-> initial] cv_step_inst_thm)
-      (compute_with_state “cv_step_inst” eval_decode encoding)
-    val step = advance encoding
     val equation = INST [“addresses:word64 list” |-> addresses,
                          “s:riscv_state” |-> rand (lhs (concl step))]
       cv_conformance_observed_thm
-    val checked = CONV_RULE (RAND_CONV
+  in
+    CONV_RULE (RAND_CONV
       (LAND_CONV EVAL THENC RAND_CONV (K step) THENC eval_project)) equation
-      |> unmarshal
+    |> unmarshal
+  end;
+
+fun check_case (name, (initial, (addresses, expected))) =
+  let
+    val encoding = seed initial
+    val decoded = TRANS (INST [“s:riscv_state” |-> initial] cv_conformance_decoded_thm)
+      (compute_with_state “cv_conformance_decoded” eval_decode encoding)
+    val checked = observe addresses (advance encoding)
     val name = "case_" ^ name
   in
     if rhs (concl checked) ~~ expected then

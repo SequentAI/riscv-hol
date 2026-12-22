@@ -45,12 +45,17 @@ jobs:
       - name: Build HOL4
         run: holbuild buildhol
 
-      - name: Build and check project theories
+      - name: Build project theories
         run: |
-          options=(-j2 --max-heap 4096)
-          measure=(python3 .github/scripts/measure_hol_memory.py)
-          "${measure[@]}" holbuild "${options[@]}" build riscvHolTheory
+          python3 .github/scripts/measure_hol_memory.py holbuild -j2 --max-heap 4096 build riscvHolTheory
 
+      - name: Measure full-step Next throughput
+        run: |
+          holbuild -j2 --max-heap 4096 build riscvThroughputTheory
+          grep "^Next throughput " .holbuild/logs/current/riscv-hol/riscvThroughputTheory/build.log
+
+      - name: Audit project theories
+        run: |
           scripts=(riscvHolScript.sml isa/*Script.sml isa/fp/*Script.sml tests/*Script.sml tools/*Script.sml)
           scripts=("${scripts[@]##*/}")
-          "${measure[@]}" holbuild "${options[@]}" check "${scripts[@]/Script.sml/Theory}"
+          python3 .github/scripts/measure_hol_memory.py holbuild -j2 --max-heap 4096 check "${scripts[@]/Script.sml/Theory}"

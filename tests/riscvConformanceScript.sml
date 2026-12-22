@@ -32,3 +32,9 @@ Definition conformance_observed_def:
 End
 
 val _ = riscvCvLib.cv_auto_trans conformance_observed_def;
+
+Definition conformance_decoded_def:
+  conformance_decoded s = (FST (Fetch () s), step_inst s)
+End
+
+val _ = riscvCvLib.cv_auto_trans conformance_decoded_def;
