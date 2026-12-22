@@ -17,11 +17,24 @@ a step of the original `Next`. The replay theorems in
 `tests/riscvReplayTestScript.sml` show how to discharge the guard for
 concrete instructions and check the resulting architectural state.
 
+For symbolic execution, `riscvStepLib.run_conv` rewrites `Run i s` using
+the saved rule for the decoded instruction `i`. Its operands can be symbolic.
+The result assumes `user_bare s`, which sets U-mode, `satp = 0`, and
+`mstatus.MPRV = 0`. The rules leave PMP configurable and expose alignment,
+access-fault, and LR/SC reservation branches.
+
+Use `riscvUserTheory.user_fetch` to reason about fetch and its PMP checks.
+Given `step_inst s = SOME i`, which also establishes that no interrupt was
+taken, `riscvStepLib.next_rule` applies the indexed execution rule to `Next s`.
+The theorem keeps the shared PC, trap, and counter updates in `next_post`
+and `cycle_step`. Compressed instructions use the same execution rules after
+`DecodeRVC` selects the base opcode.
+
 ## Build and check
 
 Install [holbuild](https://github.com/HOL-Theorem-Prover/holbuild)
-and Poly/ML. The root theory builds the execution refinements and the
-architectural replays.
+and Poly/ML. The root theory builds the execution refinements, symbolic
+step rules, and replay and step checks.
 
 ```bash
 holbuild buildhol
